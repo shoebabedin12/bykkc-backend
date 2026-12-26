@@ -23,12 +23,14 @@ const loginController = async (req, res) => {
       const { password: hash, ...user } = found;
 
       if (!user.emailVerified) {
+        res.locals.loginOk = true; // not a failed login
         return res.send({ otp: "Please verify your ID", email: user.email });
       }
       if (!(await bcrypt.compare(password, hash))) {
         return res.send({ error: "Password not matched" });
       }
 
+      res.locals.loginOk = true;
       const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "7d" });
 
       res.json({ success: "Login Successfull", user, token });

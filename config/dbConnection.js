@@ -17,7 +17,12 @@ const createTables = `
     role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin', 'teacher')),
     random_otp TEXT,
     updated TIMESTAMPTZ NOT NULL DEFAULT now()
-  )
+  );
+
+  ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS otp_expires_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS otp_sent_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS otp_attempts INTEGER NOT NULL DEFAULT 0;
 `;
 
 async function dbConnection() {

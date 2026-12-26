@@ -3,7 +3,7 @@ const User = require("../models/usersModel");
 const emailValidation = require("../helpers/emailValidation");
 const otpTemplate = require("../helpers/otpTemplate");
 const sendEmail = require("../helpers/sendEmail");
-const { aleaRNGFactory } = require("number-generator");
+const { createOtp } = require("../helpers/otp");
 
 const registrationController = async (req, res) => {
   const { fullName, email, image, password, paymentID } = req.body;
@@ -33,7 +33,7 @@ const registrationController = async (req, res) => {
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const randomOtp = aleaRNGFactory(Date.now()).uInt32().toString().substring(0, 4);
+    const randomOtp = createOtp();
 
     const user = await User.create({
       fullName,

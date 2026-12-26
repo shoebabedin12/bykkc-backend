@@ -1,5 +1,7 @@
+const { OTP_MINUTES } = require("./otp");
+
 function otpTemplate(otp) {
-    return `<b>Your OTP is: ${otp}</b>`   
+  return `<p>Your BYKKC verification code is: <b>${otp}</b></p><p>It works for ${OTP_MINUTES} minutes.</p>`;
 }
 
 module.exports = otpTemplate;

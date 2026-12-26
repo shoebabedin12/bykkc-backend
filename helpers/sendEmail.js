@@ -13,8 +13,8 @@ async function sendEmail(email, verify, template){
       let info = await transporter.sendMail({
         from: process.env.EMAIL_USER, // sender address
         to: email, // list of receivers
-        subject: "Hello ✔", // Subject line
-        text: "Hello world?", // plain text body
+        subject: "Your BYKKC verification code", // Subject line
+        text: `Your BYKKC verification code is: ${verify}`, // plain text body
         html: template(verify), // html body
       });
 }

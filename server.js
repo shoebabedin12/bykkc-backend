@@ -13,6 +13,9 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 
+// number of proxies in front of the server, so req.ip is the real visitor
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || 0);
+
 // parse application/x-www-form-urlencoded
 app.use(bodyParser.json({ limit: '10mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
