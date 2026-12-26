@@ -19,7 +19,9 @@ const requireLogin = async (req, res, next) => {
   try {
     // read from the database so role changes and deleted users apply immediately
     const user = await User.findById(payload.id);
-    if (!user) {
+    // a new password ends every login made before it
+    const changedAt = user?.passwordChangedAt;
+    if (!user || (changedAt && payload.iat < Math.floor(changedAt.getTime() / 1000))) {
       return res.status(401).send({ error: "Invalid or expired login. Please login again" });
     }
     if (user.role === "student" && !user.paymentApproved) {

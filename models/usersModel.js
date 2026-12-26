@@ -13,8 +13,12 @@ const findAll = async () => {
   return rows;
 };
 
+// for the login check on each request
 const findById = async (id) => {
-  const { rows } = await pool.query(`SELECT ${publicColumns} FROM users WHERE id = $1`, [id]);
+  const { rows } = await pool.query(
+    `SELECT ${publicColumns}, password_changed_at AS "passwordChangedAt" FROM users WHERE id = $1`,
+    [id]
+  );
   return rows[0];
 };
 

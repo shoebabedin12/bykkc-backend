@@ -30,11 +30,12 @@ const create = async (role, m) => {
 // password is null when it should stay the same
 const update = async (role, id, m) => {
   const { rows } = await pool.query(
-    `UPDATE users SET full_name = $3, email = $4, password = COALESCE($5, password), payment_id = $6,
+    `UPDATE users SET full_name = $3, email = $4, password = COALESCE($5::text, password),
+       password_changed_at = CASE WHEN $5::text IS NULL THEN password_changed_at ELSE $11::timestamptz END, payment_id = $6,
        gender = $7, belt = $8, dob = $9, admission_date = COALESCE($10::date, admission_date), updated = now()
      WHERE id = $1 AND role = $2
      RETURNING ${columns}`,
-    [id, role, m.fullName, m.email, m.password, m.paymentID, m.gender, m.belt, m.dob, m.admissionDate]
+    [id, role, m.fullName, m.email, m.password, m.paymentID, m.gender, m.belt, m.dob, m.admissionDate, new Date()]
   );
   return rows[0];
 };
