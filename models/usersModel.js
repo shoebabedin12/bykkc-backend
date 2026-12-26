@@ -1,49 +1,48 @@
-const mongoose = require("mongoose")
-const {Schema} = mongoose;
+const { pool } = require("../config/dbConnection");
 
+// columns that are safe to send to the client (no password or OTP)
+const publicColumns = `
+  id, full_name AS "fullName", email, payment_id AS "paymentID", image,
+  email_verified AS "emailVerified", role, updated
+`;
 
-const usersSchema = new Schema({
-    fullName:{
-        type: String,
-        require: true
-    },
-    email:{
-        type: String,
-        require: true,
-        unique: true
-    },
-    password:{
-        type: String,
-        require: true
-    },
-    paymentID:{
-        type: String,
-        require: true
-    },
-    image:{
-        data: Buffer,
-        contentType: String
-    },
-    emailVerified:{
-        type: Boolean,
-        default: false
-    },
-    role:{
-        type: String,
-        default: "student",
-        enum:["student", "admin", "teacher"]
-    },
-    randomOtp:{
-        type: String
-    },
-    updated:{
-        type: Date
-    },
-    updated:{
-        type: Date,
-        default: new Date
-    },
-})
+const findAll = async () => {
+  const { rows } = await pool.query(`SELECT ${publicColumns} FROM users ORDER BY id`);
+  return rows;
+};
 
+// includes the password hash, for login only
+const findByEmailWithPassword = async (email) => {
+  const { rows } = await pool.query(
+    `SELECT ${publicColumns}, password FROM users WHERE email = $1`,
+    [email]
+  );
+  return rows[0];
+};
 
-module.exports = mongoose.model("User", usersSchema);
+const emailExists = async (email) => {
+  const { rowCount } = await pool.query("SELECT 1 FROM users WHERE email = $1", [email]);
+  return rowCount > 0;
+};
+
+const create = async ({ fullName, email, password, paymentID, image, randomOtp }) => {
+  const { rows } = await pool.query(
+    `INSERT INTO users (full_name, email, password, payment_id, image, random_otp)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING ${publicColumns}`,
+    [fullName, email, password, paymentID, image, randomOtp]
+  );
+  return rows[0];
+};
+
+// returns true if the OTP matched
+const verifyEmail = async (email, randomOtp) => {
+  const { rowCount } = await pool.query(
+    `UPDATE users SET email_verified = true, random_otp = NULL, updated = now()
+     WHERE email = $1 AND random_otp = $2`,
+    [email, randomOtp]
+  );
+  return rowCount > 0;
+};
+
+module.exports = { findAll, findByEmailWithPassword, emailExists, create, verifyEmail };

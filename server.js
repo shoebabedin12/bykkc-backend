@@ -4,7 +4,7 @@ var cors = require("cors");
 const bodyParser = require("body-parser");
 const multer = require("multer");
 const route = require("./routes");
-const dbConnection = require("./config/dbConnection");
+const { dbConnection } = require("./config/dbConnection");
 
 const app = express();
 
@@ -17,10 +17,13 @@ app.use(cors());
 app.use(route);
 
 
-dbConnection();
-
 app.get("/", (req, res) => {
   res.send("hello world");
 });
 
-app.listen(8000);
+dbConnection()
+  .then(() => app.listen(8000, () => console.log("Server running on port 8000")))
+  .catch((err) => {
+    console.error("PostgreSQL connection failed:", err.message || err.code);
+    process.exit(1);
+  });

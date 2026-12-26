@@ -12,28 +12,26 @@ const loginController = async (req, res) => {
   } else if (!password) {
     return res.send({ error: "Please enter your password" });
   } else {
-    let isEmailExist = await User.find({ email: email });
+    try {
+      const found = await User.findByEmailWithPassword(email);
 
-    if (isEmailExist.length > 0) {
-      if (!isEmailExist[0].emailVerified == true) {
-        return res.send({ otp: "Please verify your ID", email: isEmailExist[0].email });
-      } else {
-        bcrypt
-          .compare(password, isEmailExist[0].password)
-          .then(function (result) {
-            if (result) {
-              res.json({
-                success: "Login Successfull",
-                // email: isEmailExist.email,
-                user: isEmailExist[0]
-              });
-            } else {
-              return res.send({ error: "Password not matched" });
-            }
-          });
+      if (!found) {
+        return res.send({ error: "Email not matched" });
       }
-    } else {
-      return res.send({ error: "Email not matched" });
+
+      const { password: hash, ...user } = found;
+
+      if (!user.emailVerified) {
+        return res.send({ otp: "Please verify your ID", email: user.email });
+      }
+      if (!(await bcrypt.compare(password, hash))) {
+        return res.send({ error: "Password not matched" });
+      }
+
+      res.json({ success: "Login Successfull", user });
+    } catch (error) {
+      console.error("Error during login:", error);
+      res.status(500).send({ error: "Internal Server Error" });
     }
   }
 };

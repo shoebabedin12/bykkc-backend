@@ -4,8 +4,6 @@ const emailValidation = require("../helpers/emailValidation");
 const otpTemplate = require("../helpers/otpTemplate");
 const sendEmail = require("../helpers/sendEmail");
 const { aleaRNGFactory } = require("number-generator");
-const upload = require("./imageController");
-const multer = require("multer");
 
 const registrationController = async (req, res) => {
   const { fullName, email, image, password, paymentID } = req.body;
@@ -27,46 +25,40 @@ const registrationController = async (req, res) => {
   }
 
   try {
-    let duplicateEmail = await User.find({ email: email });
-
-    if (duplicateEmail.length > 0) {
+    if (await User.emailExists(email)) {
       return res.send({ error: "Email Already exist" });
-    } else {
-      if (!image) {
-        return res.status(400).json({ error: "No file uploaded" });
-      } else {
-        let base64 = image.toString("base64");
-
-        bcrypt.hash(password, 10, async function (err, hash) {
-          const user = await User.create({
-            fullName,
-            email,
-            image,
-            password: hash,
-            paymentID
-          });
-
-          const generator2 = aleaRNGFactory(Date.now());
-          var randomNumber = generator2.uInt32().toString().substring(0, 4);
-
-          const randomOtpStore = await User.findOneAndUpdate(
-            { email },
-            { $set: { randomOtp: randomNumber, image: base64 } },
-            { new: true }
-          );
-
-          sendEmail(email, randomNumber, otpTemplate);
-
-          res.send({
-            success: true,
-            message: "Registration successful. Please check your email.",
-            fullName: user.fullName,
-            email: user.email
-          });
-        });
-      }
     }
+    if (!image) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+    const randomOtp = aleaRNGFactory(Date.now()).uInt32().toString().substring(0, 4);
+
+    const user = await User.create({
+      fullName,
+      email,
+      image,
+      password: hash,
+      paymentID,
+      randomOtp
+    });
+
+    sendEmail(email, randomOtp, otpTemplate).catch((error) =>
+      console.error("OTP email could not be sent:", error.message)
+    );
+
+    res.send({
+      success: true,
+      message: "Registration successful. Please check your email.",
+      fullName: user.fullName,
+      email: user.email
+    });
   } catch (error) {
+    // unique_violation: the same email was registered at the same moment
+    if (error.code === "23505") {
+      return res.send({ error: "Email Already exist" });
+    }
     console.error("Error during registration:", error);
     res.status(500).send({ error: "Internal Server Error" });
   }
