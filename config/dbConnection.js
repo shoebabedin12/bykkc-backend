@@ -1,4 +1,7 @@
-const { Pool } = require("pg");
+const { Pool, types } = require("pg");
+
+// keep DATE columns as "YYYY-MM-DD" text, so time zones can't shift the day
+types.setTypeParser(types.builtins.DATE, (value) => value);
 
 const pool = new Pool({ connectionString: process.env.DB_URL });
 
@@ -6,6 +9,10 @@ const pool = new Pool({ connectionString: process.env.DB_URL });
 pool.on("error", (err) => console.error("PostgreSQL error:", err.message));
 
 const createTables = `
+  -- today's date in Bangladesh, wherever the server runs
+  CREATE OR REPLACE FUNCTION dhaka_today() RETURNS date
+    LANGUAGE sql STABLE AS $$ SELECT (now() AT TIME ZONE 'Asia/Dhaka')::date $$;
+
   CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     full_name TEXT NOT NULL,
@@ -22,7 +29,20 @@ const createTables = `
   ALTER TABLE users
     ADD COLUMN IF NOT EXISTS otp_expires_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS otp_sent_at TIMESTAMPTZ,
-    ADD COLUMN IF NOT EXISTS otp_attempts INTEGER NOT NULL DEFAULT 0;
+    ADD COLUMN IF NOT EXISTS otp_attempts INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS gender TEXT CHECK (gender IN ('male', 'female', 'other')),
+    ADD COLUMN IF NOT EXISTS belt TEXT,
+    ADD COLUMN IF NOT EXISTS dob DATE,
+    ADD COLUMN IF NOT EXISTS admission_date DATE NOT NULL DEFAULT dhaka_today();
+
+  CREATE TABLE IF NOT EXISTS attendance (
+    student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('present', 'absent')),
+    marked_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (student_id, date)
+  );
 `;
 
 async function dbConnection() {
