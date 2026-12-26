@@ -35,4 +35,17 @@ const mark = async (req, res) => {
   }
 };
 
-module.exports = { list, mark };
+// the logged-in student's own attendance
+const listOwn = async (req, res) => {
+  const { month } = req.query;
+  if (!isDate(`${month}-01`)) return res.status(400).send({ error: "Please choose a valid month" });
+
+  try {
+    res.json(await Attendance.findByStudent(req.user.id, month));
+  } catch (error) {
+    console.error("Error fetching own attendance:", error);
+    res.status(500).send({ error: "Internal Server Error" });
+  }
+};
+
+module.exports = { list, mark, listOwn };

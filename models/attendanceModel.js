@@ -28,4 +28,23 @@ const mark = async (studentId, date, status, markedBy) => {
 const clear = (studentId, date) =>
   pool.query("DELETE FROM attendance WHERE student_id = $1 AND date = $2", [studentId, date]);
 
-module.exports = { findByDate, mark, clear };
+// one student's marks in a month (YYYY-MM), newest first, and their totals for all time
+const findByStudent = async (studentId, month) => {
+  const [records, totals] = await Promise.all([
+    pool.query(
+      `SELECT date, status FROM attendance
+       WHERE student_id = $1 AND date >= $2::date AND date < $2::date + interval '1 month'
+       ORDER BY date DESC`,
+      [studentId, `${month}-01`]
+    ),
+    pool.query(
+      `SELECT count(*) FILTER (WHERE status = 'present')::int AS present,
+         count(*) FILTER (WHERE status = 'absent')::int AS absent
+       FROM attendance WHERE student_id = $1`,
+      [studentId]
+    ),
+  ]);
+  return { records: records.rows, totals: totals.rows[0] };
+};
+
+module.exports = { findByDate, mark, clear, findByStudent };
