@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
 const User = require("../models/usersModel");
+const createToken = require("../helpers/createToken");
 const emailValidation = require("../helpers/emailValidation");
 
 const loginController = async (req, res) => {
@@ -37,7 +37,7 @@ const loginController = async (req, res) => {
       }
 
       res.locals.loginOk = true;
-      const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+      const token = createToken(user.id);
 
       res.json({ success: "Login Successfull", user, token });
     } catch (error) {
