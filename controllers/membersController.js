@@ -1,6 +1,8 @@
 const bcrypt = require("bcrypt");
 const Members = require("../models/membersModel");
 const emailValidation = require("../helpers/emailValidation");
+const { approvedEmail } = require("../helpers/emails");
+const sendEmail = require("../helpers/sendEmail");
 const { isDate, isId } = require("../helpers/validate");
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
@@ -70,6 +72,24 @@ const membersController = (role) => {
       member.password = password ? await bcrypt.hash(password, 10) : null;
       const updated = await Members.update(role, req.params.id, member);
       return updated ? res.json(updated) : notFound(res);
+    }),
+
+    // confirms a payment and tells the member, or takes the approval back
+    setPayment: handle(async (req, res) => {
+      const { approved } = req.body;
+      if (typeof approved !== "boolean") {
+        return res.status(400).send({ error: "Please choose to approve or not" });
+      }
+      if (!isId(req.params.id)) return notFound(res);
+      const updated = await Members.setPaymentApproved(role, req.params.id, approved);
+      if (!updated) return notFound(res);
+
+      if (approved) {
+        sendEmail(approvedEmail(updated.email)).catch((error) =>
+          console.error("Approval email could not be sent:", error.message)
+        );
+      }
+      return res.json(updated);
     }),
 
     remove: handle(async (req, res) => {

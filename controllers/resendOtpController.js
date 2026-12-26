@@ -1,6 +1,6 @@
 const User = require("../models/usersModel");
 const { createOtp } = require("../helpers/otp");
-const otpTemplate = require("../helpers/otpTemplate");
+const { otpEmail } = require("../helpers/emails");
 const sendEmail = require("../helpers/sendEmail");
 
 const resendOtpController = async (req, res) => {
@@ -17,7 +17,7 @@ const resendOtpController = async (req, res) => {
   }
 
   try {
-    await sendEmail(email, randomOtp, otpTemplate);
+    await sendEmail(otpEmail(email, randomOtp));
     res.send({ success: true, message: "We sent you a new code" });
   } catch (error) {
     console.error("OTP email could not be sent:", error.message);

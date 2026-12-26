@@ -29,6 +29,12 @@ const loginController = async (req, res) => {
       if (!(await bcrypt.compare(password, hash))) {
         return res.send({ error: "Password not matched" });
       }
+      if (user.role === "student" && !user.paymentApproved) {
+        res.locals.loginOk = true; // not a failed login
+        return res.send({
+          pending: "We are still checking your payment. You will get an email when your account is approved."
+        });
+      }
 
       res.locals.loginOk = true;
       const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "7d" });

@@ -3,7 +3,8 @@ const { OTP_MINUTES, OTP_MAX_ATTEMPTS, OTP_RESEND_SECONDS } = require("../helper
 
 // columns that are safe to send to the client (no password or OTP)
 const publicColumns = `
-  id, full_name AS "fullName", email, payment_id AS "paymentID", image,
+  id, full_name AS "fullName", email, payment_id AS "paymentID",
+  payment_approved AS "paymentApproved", image,
   email_verified AS "emailVerified", role, updated
 `;
 

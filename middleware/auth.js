@@ -22,6 +22,9 @@ const requireLogin = async (req, res, next) => {
     if (!user) {
       return res.status(401).send({ error: "Invalid or expired login. Please login again" });
     }
+    if (user.role === "student" && !user.paymentApproved) {
+      return res.status(401).send({ error: "Your payment is not approved" });
+    }
     req.user = user;
   } catch (error) {
     console.error("Error during login check:", error);

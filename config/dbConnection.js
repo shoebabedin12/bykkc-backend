@@ -35,6 +35,10 @@ const createTables = `
     ADD COLUMN IF NOT EXISTS dob DATE,
     ADD COLUMN IF NOT EXISTS admission_date DATE NOT NULL DEFAULT dhaka_today();
 
+  -- accounts from before payment approval existed count as approved, new ones do not
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS payment_approved BOOLEAN NOT NULL DEFAULT true;
+  ALTER TABLE users ALTER COLUMN payment_approved SET DEFAULT false;
+
   CREATE TABLE IF NOT EXISTS attendance (
     student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     date DATE NOT NULL,

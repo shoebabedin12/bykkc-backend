@@ -1,7 +1,7 @@
 const bcrypt = require("bcrypt");
 const User = require("../models/usersModel");
 const emailValidation = require("../helpers/emailValidation");
-const otpTemplate = require("../helpers/otpTemplate");
+const { otpEmail } = require("../helpers/emails");
 const sendEmail = require("../helpers/sendEmail");
 const { createOtp } = require("../helpers/otp");
 
@@ -44,7 +44,7 @@ const registrationController = async (req, res) => {
       randomOtp
     });
 
-    sendEmail(email, randomOtp, otpTemplate).catch((error) =>
+    sendEmail(otpEmail(email, randomOtp)).catch((error) =>
       console.error("OTP email could not be sent:", error.message)
     );
 
