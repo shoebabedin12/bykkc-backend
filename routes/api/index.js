@@ -1,10 +1,10 @@
 const express = require("express")
 const _ = express.Router()
 const authRoutes = require("./auth")
+const userRoutes = require("./user")
 
 
 _.use("/auth", authRoutes);
-// ./user lists every user without a login check. Mount it again only behind admin auth.
-// _.use("/user", require("./user"));
+_.use("/user", userRoutes);
 
 module.exports = _;

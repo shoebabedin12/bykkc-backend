@@ -1,4 +1,5 @@
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 const User = require("../models/usersModel");
 const emailValidation = require("../helpers/emailValidation");
 
@@ -28,7 +29,9 @@ const loginController = async (req, res) => {
         return res.send({ error: "Password not matched" });
       }
 
-      res.json({ success: "Login Successfull", user });
+      const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+      res.json({ success: "Login Successfull", user, token });
     } catch (error) {
       console.error("Error during login:", error);
       res.status(500).send({ error: "Internal Server Error" });

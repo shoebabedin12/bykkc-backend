@@ -11,6 +11,11 @@ const findAll = async () => {
   return rows;
 };
 
+const findById = async (id) => {
+  const { rows } = await pool.query(`SELECT ${publicColumns} FROM users WHERE id = $1`, [id]);
+  return rows[0];
+};
+
 // includes the password hash, for login only
 const findByEmailWithPassword = async (email) => {
   const { rows } = await pool.query(
@@ -45,4 +50,4 @@ const verifyEmail = async (email, randomOtp) => {
   return rowCount > 0;
 };
 
-module.exports = { findAll, findByEmailWithPassword, emailExists, create, verifyEmail };
+module.exports = { findAll, findById, findByEmailWithPassword, emailExists, create, verifyEmail };

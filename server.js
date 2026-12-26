@@ -6,6 +6,11 @@ const multer = require("multer");
 const route = require("./routes");
 const { dbConnection } = require("./config/dbConnection");
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is missing in .env");
+  process.exit(1);
+}
+
 const app = express();
 
 // parse application/x-www-form-urlencoded
